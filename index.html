@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd6e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Talk Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Tap-to-speak communication cards for autistic and nonverbal people.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ffd6e8'/%3E%3Crect x='14' y='26' width='72' height='48' rx='12' fill='%23fffdf3' stroke='%239c5b4a' stroke-width='4'/%3E%3Cpath d='M50 64C36 54 34 42 42 40C46 39 49 42 50 45C51 42 54 39 58 40C66 42 64 54 50 64Z' fill='%23ff8fbf'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ffd6e8'/%3E%3Crect x='14' y='26' width='72' height='48' rx='12' fill='%23fffdf3' stroke='%239c5b4a' stroke-width='4'/%3E%3Cpath d='M50 64C36 54 34 42 42 40C46 39 49 42 50 45C51 42 54 39 58 40C66 42 64 54 50 64Z' fill='%23ff8fbf'/%3E%3C/svg%3E">
+<title>My Talk Cards</title>
+<style>
+  :root{
+    --brown:#9c5b4a; --ink:#5a3329; --pink:#ff8fbf; --pink2:#ffd6e8; --cream:#fffdf3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Arial Rounded MT Bold","Nunito","Quicksand","Varela Round",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      repeating-linear-gradient(0deg, rgba(255,182,213,.18) 0 24px, transparent 24px 48px),
+      repeating-linear-gradient(90deg, rgba(255,182,213,.18) 0 24px, transparent 24px 48px),
+      #fff7fb;
+    min-height:100vh;
+  }
+  header{
+    position:sticky; top:0; z-index:5;
+    background:linear-gradient(#ffd6e8,#ffe9f3);
+    border-bottom:3px solid #f6b3cf;
+    padding:10px 12px 8px;
+    padding-top:max(10px, env(safe-area-inset-top));
+  }
+  .top{display:flex; align-items:center; gap:8px}
+  h1{
+    margin:0; flex:1; font-size:clamp(20px,5vw,30px); color:#e2558f; letter-spacing:.5px;
+    text-shadow:2px 2px 0 #fff;
+  }
+  h1 span{color:#8fb8ef}
+  .hbtn{
+    border:2px solid var(--brown); background:#fff; color:var(--ink); font:inherit; font-size:15px;
+    padding:8px 12px; border-radius:999px; cursor:pointer; box-shadow:0 2px 0 var(--brown);
+  }
+  .hbtn:active{transform:translateY(2px); box-shadow:none}
+  .tabs{display:flex; gap:6px; overflow-x:auto; padding:10px 2px 4px; scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex:0 0 auto; border:2px solid var(--brown); background:#fff; color:var(--ink);
+    font:inherit; font-size:15px; padding:6px 14px; border-radius:999px; cursor:pointer;
+  }
+  .tab[aria-selected="true"]{background:#ff9cc6; color:#fff; text-shadow:0 1px 0 #c0507f}
+  main{padding:14px 12px 40px; max-width:1100px; margin:0 auto}
+  .grid{
+    display:grid; gap:16px 14px; grid-auto-flow:dense;
+    grid-template-columns:repeat(auto-fill, minmax(150px,1fr));
+  }
+  @media (min-width:700px){ .grid{grid-template-columns:repeat(auto-fill, minmax(200px,1fr))} }
+
+  .card{
+    position:relative; aspect-ratio:300/175; border:0; padding:0; background:none; cursor:pointer;
+    container-type:inline-size; font:inherit; color:var(--ink);
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    filter:drop-shadow(0 3px 0 rgba(156,91,74,.18));
+  }
+  .card.wide{grid-column:span 2}
+  .card svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none}
+  .card .txt{
+    position:absolute; left:14%; right:14%; top:19%; bottom:19%;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    line-height:1.12; font-weight:800; overflow:hidden; word-break:break-word;
+    font-size:16px;
+  }
+  .card .txt.L{font-size:11.5cqw}
+  .card .txt.M{font-size:8.6cqw}
+  .card .txt.S{font-size:6.8cqw}
+  .card .txt.XS{font-size:5.4cqw}
+  .card .txt.XXS{font-size:4.5cqw}
+  .card .blank{color:#c98d9e}
+  .card.tap{animation:boing .45s ease}
+  .card.speaking{filter:drop-shadow(0 0 8px #ff8fbf) drop-shadow(0 0 3px #fff)}
+  @keyframes boing{0%{transform:scale(1)}30%{transform:scale(.9)}65%{transform:scale(1.07)}100%{transform:scale(1)}}
+  .card:focus-visible{outline:3px dashed #e2558f; outline-offset:4px; border-radius:16px}
+
+  .del{
+    position:absolute; top:-6px; right:-6px; width:30px; height:30px; border-radius:50%;
+    border:2px solid var(--brown); background:#fff; color:var(--ink); font-size:16px; line-height:1;
+    cursor:pointer; z-index:2;
+  }
+  .makecard{
+    aspect-ratio:300/175; border:3px dashed #f09ac0; border-radius:22px; background:rgba(255,255,255,.7);
+    font:inherit; font-size:18px; color:#e2558f; cursor:pointer;
+  }
+  .note{background:#fff; border:2px solid #f6b3cf; border-radius:14px; padding:10px 12px; margin:0 0 14px; font-size:15px}
+
+  /* modals */
+  .modal{position:fixed; inset:0; z-index:20; display:none; align-items:center; justify-content:center;
+    background:rgba(255,214,232,.75); padding:16px}
+  .modal.open{display:flex}
+  .sheet{
+    background:var(--cream); border:3px solid var(--brown); border-radius:24px; width:100%; max-width:420px;
+    padding:18px; box-shadow:0 6px 0 rgba(156,91,74,.25); max-height:90vh; overflow:auto;
+  }
+  .sheet h2{margin:0 0 12px; color:#e2558f; font-size:22px}
+  .sheet label{display:block; margin:10px 0 4px; font-size:16px}
+  .sheet input[type=text], .sheet input[type=number], .sheet select, .sheet textarea{
+    width:100%; font:inherit; font-size:18px; padding:10px 12px; border:2px solid #e7b9a9; border-radius:14px;
+    background:#fff; color:var(--ink);
+  }
+  .sheet textarea{min-height:90px; resize:vertical}
+  .row{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap}
+  .row .hbtn{flex:1}
+  .hbtn.main{background:#ff9cc6; color:#fff; text-shadow:0 1px 0 #c0507f}
+  .small{font-size:14px; color:#8a6a60; margin-top:8px}
+  .check{display:flex; align-items:center; gap:10px; margin-top:12px; font-size:16px}
+  .check input{width:22px; height:22px}
+
+  #big{position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
+    background:rgba(255,247,251,.96); padding:20px; cursor:pointer}
+  #big.open{display:flex}
+  #big .card{width:min(92vw, 160vh); max-width:900px; cursor:pointer}
+  #big .hint{position:absolute; bottom:18px; left:0; right:0; text-align:center; font-size:15px; color:#a07a70}
+
+  #toast{position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#fff; border:2px solid var(--brown);
+    padding:10px 16px; border-radius:999px; font-size:15px; z-index:40; display:none; max-width:90vw; text-align:center}
+
+  /* where it hurts */
+  #hurtArea{display:none}
+  .hurt{display:flex; gap:18px; align-items:flex-start; justify-content:center; flex-wrap:wrap}
+  .avbox{background:#fff; border:3px solid var(--brown); border-radius:28px; padding:10px; flex:0 1 360px;
+    box-shadow:0 4px 0 rgba(156,91,74,.2)}
+  .avbox svg{width:100%; height:auto; max-height:72vh; display:block; margin:0 auto; touch-action:manipulation}
+  .seg{display:flex; gap:6px; justify-content:center; margin-bottom:6px}
+  .seg .tab{font-size:15px}
+  .swatches{display:flex; gap:8px; justify-content:center; margin-top:6px}
+  .sw{width:30px; height:30px; border-radius:50%; border:2px solid var(--brown); cursor:pointer}
+  .sw[aria-pressed="true"]{outline:3px solid #ff8fbf; outline-offset:2px}
+  .part{cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .part:focus{outline:none}
+  .part:focus-visible .sk,.part:focus-visible .cl{stroke:#e2558f; stroke-width:3}
+  .sk{fill:var(--skin,#fff1ea); stroke:#b98fa0; stroke-width:1.6}
+  .skl{stroke:var(--skin,#f5c6a0)}
+  .ol{stroke:#b98fa0}
+  .cl{stroke:#b98fa0; stroke-width:1.6}
+  .hit{fill:transparent; stroke:none}
+  .hr{fill:var(--hair,#e3d4fa); stroke:#b98fa0; stroke-width:1.6}
+  .sockl{stroke:#e6dbff}
+  .joint{stroke:none}
+  .part.on .hr{fill:#ff6f9f}
+  .part.on .sockl{stroke:#ff6f9f}
+  .swl{font-size:14px; align-self:center; width:40px; text-align:right; color:#8a6a60}
+  .swatches{flex-wrap:wrap}
+  .part.on .sk,.part.on .cl{fill:#ff6f9f}
+  .part.on .skl{stroke:#ff6f9f}
+  .part.on{animation:throb 1.2s ease-in-out infinite}
+  @keyframes throb{50%{opacity:.75}}
+  .side{flex:1 1 260px; max-width:420px}
+  .say{background:#fff; border:3px solid var(--brown); border-radius:20px; padding:12px 14px; font-size:20px;
+    min-height:56px; margin-bottom:12px; font-weight:800}
+  .side h3{margin:14px 0 8px; color:#e2558f; font-size:18px}
+  .btns{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .pbtn{font:inherit; font-size:17px; font-weight:800; padding:12px 8px; border-radius:16px; border:2px solid var(--brown);
+    cursor:pointer; color:var(--ink); box-shadow:0 2px 0 var(--brown)}
+  .pbtn:active{transform:translateY(2px); box-shadow:none}
+</style>
+</head>
+<body>
+
+<!-- shared patterns for the card frames -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs id="defs"></defs>
+</svg>
+
+<header>
+  <div class="top">
+    <h1>My Talk Cards <span>♡</span></h1>
+    <button class="hbtn" id="infoBtn">My info</button>
+    <button class="hbtn" id="setBtn" aria-label="Settings">⚙︎</button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</header>
+
+<main>
+  <div id="noteArea"></div>
+  <div class="grid" id="grid"></div>
+  <div id="hurtArea"></div>
+</main>
+
+<!-- My info -->
+<div class="modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="sheet">
+    <h2 id="infoTitle">My info ♡</h2>
+    <label for="fName">My name is…</label>
+    <input type="text" id="fName" autocomplete="given-name" placeholder="Type your name">
+    <label for="fAge">My age is…</label>
+    <input type="number" id="fAge" inputmode="numeric" min="1" max="120" placeholder="Type your age">
+    <label for="fPro">My pronouns are…</label>
+    <input type="text" id="fPro" placeholder="for example: she/her">
+    <div class="small" id="saveNote">This is saved on this device, so you only need to type it once.</div>
+    <div class="row">
+      <button class="hbtn" data-close>Cancel</button>
+      <button class="hbtn main" id="infoSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Make a card -->
+<div class="modal" id="makeModal" role="dialog" aria-modal="true" aria-labelledby="makeTitle">
+  <div class="sheet">
+    <h2 id="makeTitle">Make my own card</h2>
+    <label for="fCard">What should the card say?</label>
+    <textarea id="fCard" placeholder="Type your words here"></textarea>
+    <div class="row">
+      <button class="hbtn" data-close>Cancel</button>
+      <button class="hbtn main" id="makeSave">Add card</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="modal" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheet">
+    <h2 id="setTitle">Settings</h2>
+    <label for="fVoice">Voice</label>
+    <select id="fVoice"><option value="">Device default</option></select>
+    <label for="fRate">Talking speed</label>
+    <input type="range" id="fRate" min="0.6" max="1.4" step="0.1" style="width:100%">
+    <label class="check"><input type="checkbox" id="fBig"> Show the card big after I tap it</label>
+    <div class="row">
+      <button class="hbtn" id="testVoice">Test voice</button>
+      <button class="hbtn main" id="setSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="big" role="dialog" aria-label="Big card"><div id="bigSlot"></div><div class="hint">Tap anywhere to close</div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- saving ---------- */
+var KEY = "talkcards.v1";
+var canSave = true;
+var store = {info:{name:"",age:"",pronouns:""}, custom:[], settings:{voice:"", rate:1, big:false, skin:"#f5c6a0"}};
+try{
+  var raw = localStorage.getItem(KEY);
+  if(raw){ var s = JSON.parse(raw);
+    store.info = Object.assign(store.info, s.info||{});
+    store.custom = Array.isArray(s.custom) ? s.custom : [];
+    store.settings = Object.assign(store.settings, s.settings||{});
+  }
+}catch(e){ canSave = false; }
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(store)); }
+  catch(e){ canSave = false; toast("This browser can't save here, so your info will reset when you close it."); }
+}
+
+/* ---------- cards ---------- */
+var CATS = [
+  ["all","All"],["me","About me"],["ans","Answers"],["feel","Feelings"],["body","My body"],["hurt","Where it hurts"],
+  ["sense","Too much"],["need","I need"],["ask","Asking"],["love","Love"],["mine","My cards"]
+];
+var CARDS = [
+  // About me
+  ["me","Hello, my name is {name}"],
+  ["me","I am {age} years old"],
+  ["me","My pronouns are {pronouns}"],
+  ["me","I'm autistic"],
+  ["me","I have ADHD"],
+  ["me","I'm autistic and ADHD"],
+  ["me","I'm neurodivergent"],
+  ["me","I'm non-verbal"],
+  ["me","I can't speak right now"],
+  ["me","Temporary verbal shutdown! Please ask yes or no questions only please :)"],
+  ["me","I use these cards when I cannot communicate verbally. Thanks for understanding. I am autistic, which makes it difficult for me to talk at times."],
+  ["me","I will text you what I need."],
+  // Answers
+  ["ans","Yes"],["ans","No"],["ans","I don't know"],["ans","I'm thinking"],
+  // Feelings
+  ["feel","I'm okay"],
+  ["feel","I'm ok. I need to be quiet for a while to recharge."],
+  ["feel","I'm sad"],["feel","I'm angry"],["feel","I'm frustrated"],
+  ["feel","I'm struggling right now"],["feel","I'm overwhelmed"],
+  ["feel","I am overwhelmed right now, please give me space."],
+  ["feel","I'm overstimulated"],["feel","I'm experiencing a meltdown"],
+  ["feel","I'm experiencing burnout"],["feel","I'm having a panic attack"],
+  ["feel","I'm uncomfortable"],["feel","I don't like that"],
+  // Body
+  ["body","Show where it hurts \u27A4","hurt"],["body","I'm in pain"],["body","It hurts"],["body","I feel unwell"],
+  ["body","I have a headache, may I lay my head down?"],
+  ["body","I'm tired"],["body","I'm hungry"],["body","I'm thirsty"],
+  ["body","I'm cold"],["body","I'm hot"],["body","May I use the restroom?"],
+  // Too much (sensory)
+  ["sense","It's too loud"],
+  ["sense","It is too loud, I want to go outside"],
+  ["sense","It's too bright"],
+  ["sense","I need to put on my headphones right now. Please do not talk to me. Thank you."],
+  ["sense","Slow down, please"],
+  // Needs
+  ["need","I need some space"],["need","I need alone time"],
+  ["need","Leave me alone!"],["need","Please stop!"],
+  ["need","I would like to leave"],
+  ["need","I am going to leave the room to compose myself, please give me time alone. I will explain my feelings later if need be."],
+  ["need","I need company"],["need","Please sit with me until I am ready to talk."],
+  ["need","I need a hug"],["need","I need my comfort item!"],
+  ["need","I want to draw!"],["need","I want to have praise please"],
+  // Asking
+  ["ask","I don't know what you mean"],
+  ["ask","I don't understand this, please explain it to me"],
+  ["ask","Can you please say that again?"],
+  ["ask","Can you please help me?"],
+  ["ask","Can you please speak for me?"],
+  // Love
+  ["love","I love you"],["love","I appreciate you"],["love","Thank you"]
+];
+
+/* ---------- frame drawing ---------- */
+var B = "#9c5b4a";
+var defs = document.getElementById("defs");
+function pat(id, inner, size){
+  return '<pattern id="'+id+'" width="'+size+'" height="'+size+'" patternUnits="userSpaceOnUse">'+inner+'</pattern>';
+}
+function gingham(id, base, band){ return pat(id,
+  '<rect width="16" height="16" fill="'+base+'"/><rect width="8" height="16" fill="'+band+'" opacity=".5"/><rect width="16" height="8" fill="'+band+'" opacity=".5"/>',16); }
+function stripes(id, a, b){ return pat(id,
+  '<rect width="8" height="8" fill="'+a+'"/><rect width="4" height="8" fill="'+b+'"/>',8); }
+function gridP(id, base, line){ return pat(id,
+  '<rect width="14" height="14" fill="'+base+'"/><path d="M14 0V14M0 14H14" stroke="'+line+'" stroke-width="1.4"/>',14); }
+
+function scallop(x,y,w,h,s){
+  var nx=Math.round(w/s), ny=Math.round(h/s), sx=w/nx, sy=h/ny, rx=sx*0.62, ry=sy*0.62, i, d="M"+x+","+y;
+  for(i=0;i<nx;i++) d+=" a"+rx+","+rx+" 0 0 1 "+sx+",0";
+  for(i=0;i<ny;i++) d+=" a"+ry+","+ry+" 0 0 1 0,"+sy;
+  for(i=0;i<nx;i++) d+=" a"+rx+","+rx+" 0 0 1 "+(-sx)+",0";
+  for(i=0;i<ny;i++) d+=" a"+ry+","+ry+" 0 0 1 0,"+(-sy);
+  return d+"Z";
+}
+var OUTLINE = scallop(10,10,280,155,16);
+
+var SH = {
+  heart:function(c){return '<path d="M0 5C-7 0-7-6-3-6C-1.5-6 0-5 0-3.5C0-5 1.5-6 3-6C7-6 7 0 0 5Z" fill="'+c+'" stroke="'+B+'" stroke-width="1"/>';},
+  heartO:function(c){return '<path d="M0 5C-7 0-7-6-3-6C-1.5-6 0-5 0-3.5C0-5 1.5-6 3-6C7-6 7 0 0 5Z" fill="#fff" stroke="'+B+'" stroke-width="1.4"/>';},
+  star:function(c){var p=[],i,a,r;for(i=0;i<10;i++){a=Math.PI/5*i-Math.PI/2;r=i%2?2.7:6.5;p.push((Math.cos(a)*r).toFixed(2)+","+(Math.sin(a)*r).toFixed(2));}
+    return '<polygon points="'+p.join(" ")+'" fill="'+c+'" stroke="'+B+'" stroke-width=".9" stroke-linejoin="round"/>';},
+  sparkle:function(c){return '<path d="M0-6Q.9-.9 6 0Q.9.9 0 6Q-.9.9-6 0Q-.9-.9 0-6Z" fill="'+(c||"#f5c542")+'"/>';},
+  dot:function(c){return '<circle r="2" fill="'+c+'"/>';},
+  bow:function(c){return '<path d="M0 0C-5-10-17-10-17-1C-17 8-5 7 0 0Z" fill="'+c+'" stroke="'+B+'" stroke-width="1.1"/>'+
+    '<path d="M0 0C5-10 17-10 17-1C17 8 5 7 0 0Z" fill="'+c+'" stroke="'+B+'" stroke-width="1.1"/>'+
+    '<path d="M-10-3Q-7-1-3 0M10-3Q7-1 3 0" stroke="'+B+'" stroke-width=".8" fill="none" opacity=".6"/>'+
+    '<ellipse rx="3.8" ry="4.3" fill="#fff4c9" stroke="'+B+'" stroke-width="1.1"/>';},
+  ribbon:function(c){return '<path d="M-1 2L-8 15M1 2L7 15" stroke="'+B+'" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M-1 2L-8 15M1 2L7 15" stroke="'+c+'" stroke-width="2.4" stroke-linecap="round"/>'+
+    '<path d="M0 0C-4-9-13-9-13-3C-13 3-5 3 0 0Z" fill="'+c+'" stroke="'+B+'" stroke-width="1"/>'+
+    '<path d="M0 0C4-9 13-9 13-3C13 3 5 3 0 0Z" fill="'+c+'" stroke="'+B+'" stroke-width="1"/>'+
+    '<circle r="2.8" fill="'+c+'" stroke="'+B+'" stroke-width="1"/>';},
+  tulip:function(c){return '<path d="M0 2V19" stroke="#6fae58" stroke-width="2.2"/>'+
+    '<path d="M0 16C-5 9-11 10-11 10C-9 16-3 18 0 16Z" fill="#a8d88a" stroke="'+B+'" stroke-width="1"/>'+
+    '<path d="M-7-7L-7 1C-7 8 7 8 7 1L7-7L3.5-3L0-8L-3.5-3Z" fill="'+c+'" stroke="'+B+'" stroke-width="1.1" stroke-linejoin="round"/>';},
+  cherry:function(){return '<path d="M-4 3Q-2-6 3-9M4 4Q3-3 3-9" stroke="#6aa84f" stroke-width="1.5" fill="none"/>'+
+    '<path d="M3-9Q8-11 9-7Q5-6 3-9Z" fill="#8fd06f"/>'+
+    '<circle cx="-4" cy="5.5" r="3.6" fill="#ef5d73" stroke="'+B+'" stroke-width="1"/>'+
+    '<circle cx="4.5" cy="6.5" r="3.6" fill="#ef5d73" stroke="'+B+'" stroke-width="1"/>';},
+  flower:function(c){var s="",i,a;for(i=0;i<5;i++){a=Math.PI*2/5*i-Math.PI/2;
+      s+='<circle cx="'+(Math.cos(a)*4.6).toFixed(2)+'" cy="'+(Math.sin(a)*4.6).toFixed(2)+'" r="3.9" fill="'+c+'" stroke="'+B+'" stroke-width=".9"/>';}
+    return s+'<circle r="3" fill="#fff8d6" stroke="'+B+'" stroke-width=".9"/>';}
+};
+function D(type,x,y,s,r,c){ return '<g transform="translate('+x+' '+y+') rotate('+(r||0)+') scale('+(s||1)+')">'+SH[type](c)+'</g>'; }
+
+var FRAMES = [
+  { // 1 green gingham + tulips
+    p:gingham("p1","#e8f7d8","#b6e297"), kind:"full",
+    deco: D("ribbon",34,20,.85,0,"#bfe8a3")+D("sparkle",16,16,.7)+D("tulip",24,148,1.35,-8,"#ffd54f")+
+          D("tulip",276,148,1.35,8,"#ffd54f")+D("ribbon",274,122,.8,0,"#bfe8a3")+D("sparkle",290,110,.7)
+  },
+  { // 2 pink gingham + blue bows
+    p:gingham("p2","#ffe3f2","#f9b0d6"), kind:"full",
+    deco: D("heart",28,20,1.1,0,"#a9cdf7")+D("dot",14,34,1,0,"#a9cdf7")+D("star",14,52,.8,0,"#ffd54f")+
+          D("bow",274,22,1.1,35,"#a9cdf7")+D("heart",284,90,1.2,0,"#ff9cc6")+D("star",284,130,.8,0,"#ffd54f")+
+          D("bow",26,150,1.1,35,"#a9cdf7")
+  },
+  { // 3 yellow stripes, cream middle, pink bow
+    p:stripes("p3","#fff3b8","#ffe27e"), kind:"box",
+    deco: D("bow",150,30,1.25,0,"#ff9cc6")+D("sparkle",112,30,.6)+D("sparkle",188,30,.6)+
+          D("heart",270,70,1.1,0,"#ff9cc6")+D("dot",276,82,1,0,"#a9cdf7")+
+          D("heart",34,138,1.1,0,"#a9cdf7")+D("heart",48,118,.6,0,"#ff9cc6")+D("sparkle",150,146,.6)
+  },
+  { // 4 blue stripes, cream middle, cherries
+    p:stripes("p4","#d7f0ff","#9fd8f5"), kind:"box",
+    deco: D("ribbon",150,28,1.2,0,"#ff9cc6")+D("cherry",258,44,1,0)+D("heart",36,54,1.1,0,"#ffd54f")+
+          D("dot",32,70,1,0,"#ff9cc6")+D("cherry",54,134,1,0)+D("heart",264,138,1.3,0,"#ffd54f")
+  },
+  { // 5 pink stripes, cream middle, yellow ribbons
+    p:stripes("p5","#ffd6e7","#f7a3c4"), kind:"box",
+    deco: D("ribbon",42,38,1.3,-40,"#ffd54f")+D("star",262,32,.85,0,"#ffd54f")+D("star",274,46,.7,0,"#a9cdf7")+
+          D("sparkle",252,48,.5)+D("ribbon",258,140,1.3,-40,"#ffd54f")+D("star",44,128,.8,0,"#ff9cc6")+
+          D("star",56,142,.8,0,"#ffd54f")+D("sparkle",36,146,.5)
+  },
+  { // 6 lavender grid, pink bows
+    p:gridP("p6","#f7f0ff","#ddcbf6"), kind:"full",
+    deco: D("bow",26,26,1.1,-35,"#ff8fbf")+D("flower",14,60,.8,0,"#a9cdf7")+D("star",22,78,.75,0,"#ffd54f")+
+          D("star",286,92,.85,0,"#a9cdf7")+D("flower",284,112,.75,0,"#ffd54f")+D("flower",262,146,.55,0,"#ff9cc6")+
+          D("bow",280,150,1.1,-35,"#ff8fbf")
+  },
+  { // 7 blue gingham, flowers
+    p:gingham("p7","#e3f2ff","#b4d9f6"), kind:"full",
+    deco: D("flower",28,24,1.35,0,"#ff9cc6")+D("sparkle",48,14,.6)+D("star",14,92,.8,0,"#a8d88a")+
+          D("ribbon",268,22,.8,0,"#ff9cc6")+D("ribbon",30,148,.8,0,"#ff9cc6")+
+          D("star",288,120,.8,0,"#a9cdf7")+D("flower",274,150,1.3,0,"#ffd54f")+D("sparkle",256,160,.6)
+  },
+  { // 8 yellow grid, blue bows
+    p:gridP("p8","#fff7d1","#f2dc85"), kind:"full",
+    deco: D("ribbon",38,22,1.15,-30,"#a9cdf7")+D("ribbon",262,22,1.15,30,"#a9cdf7")+
+          D("heartO",16,90,1.2,0)+D("dot",18,104,1,0,"#ff9cc6")+
+          D("heartO",284,148,1.2,0)+D("dot",288,134,1,0,"#a9cdf7")
+  },
+  { // 9 periwinkle grid, pink bows top & bottom
+    p:gridP("p9","#eaedff","#c8cff6"), kind:"full",
+    deco: D("bow",150,12,1.25,0,"#ff8fbf")+D("sparkle",116,10,.6)+D("sparkle",184,16,.6)+
+          D("flower",276,22,1,0,"#ffd54f")+D("dot",292,30,1,0,"#a8d88a")+
+          D("flower",26,150,1,0,"#ffd54f")+D("dot",12,144,1,0,"#a8d88a")+
+          D("bow",150,163,1.25,0,"#ff8fbf")+D("sparkle",184,160,.6)
+  }
+];
+defs.innerHTML = FRAMES.map(function(f){return f.p;}).join("");
+
+function frameSVG(i){
+  var f = FRAMES[i % FRAMES.length], n = (i % FRAMES.length)+1;
+  var body = '<path d="'+OUTLINE+'" fill="url(#p'+n+')" stroke="'+B+'" stroke-width="2.2" stroke-linejoin="round"/>';
+  if(f.kind==="box"){
+    body += '<rect x="34" y="31" width="232" height="113" rx="20" fill="#fffdf3" stroke="'+B+'" stroke-width="1.8"/>';
+  }else{
+    body += '<rect x="40" y="34" width="220" height="107" rx="22" fill="#fff" opacity=".62"/>';
+  }
+  return '<svg viewBox="0 0 300 175" aria-hidden="true">'+body+f.deco+'</svg>';
+}
+
+/* ---------- text helpers ---------- */
+var FIELDS = {name:"name", age:"age", pronouns:"pronouns"};
+function fill(t){
+  var missing = null;
+  var shown = t.replace(/\{(name|age|pronouns)\}/g, function(_,k){
+    var v = String(store.info[k]||"").trim();
+    if(!v){ missing = missing || k; return "\u0001"; }
+    return v;
+  });
+  return {shown:shown, missing:missing};
+}
+function sizeClass(len){
+  if(len<=10) return "L"; if(len<=24) return "M"; if(len<=48) return "S"; if(len<=80) return "XS"; return "XXS";
+}
+function esc(s){ return s.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function spoken(s){ return s.replace(/:\)|☺|♡/g,"").replace(/\s+/g," ").trim(); }
+
+/* ---------- speech ---------- */
+var voices = [];
+function loadVoices(){
+  if(!("speechSynthesis" in window)) return;
+  voices = speechSynthesis.getVoices() || [];
+  var sel = document.getElementById("fVoice"), cur = store.settings.voice;
+  sel.innerHTML = '<option value="">Device default</option>' + voices.map(function(v){
+    return '<option value="'+esc(v.voiceURI)+'"'+(v.voiceURI===cur?" selected":"")+'>'+esc(v.name+" ("+v.lang+")")+'</option>';
+  }).join("");
+}
+if("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+var speakingEl = null;
+function speak(text, el){
+  if(!("speechSynthesis" in window)){ toast("This device can't read out loud, but you can still show the card."); return; }
+  try{
+    speechSynthesis.cancel();
+    if(speakingEl) speakingEl.classList.remove("speaking");
+    var u = new SpeechSynthesisUtterance(spoken(text));
+    u.rate = Number(store.settings.rate)||1;
+    var v = voices.filter(function(x){return x.voiceURI===store.settings.voice;})[0];
+    if(v){ u.voice = v; u.lang = v.lang; }
+    if(el){ speakingEl = el; el.classList.add("speaking");
+      u.onend = u.onerror = function(){ el.classList.remove("speaking"); }; }
+    speechSynthesis.speak(u);
+  }catch(e){ toast("Sorry, the voice didn't work. Try again."); }
+}
+
+/* ---------- build cards ---------- */
+var frameCounter = 0;
+function cardEl(text, opts){
+  opts = opts||{};
+  var f = fill(text);
+  var plain = f.shown.replace(/\u0001/g,"___");
+  var html = esc(f.shown).replace(/\u0001/g,'<span class="blank">___</span>');
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "card" + (plain.length>60 && !opts.big ? " wide":"");
+  b.setAttribute("aria-label", plain);
+  var idx = opts.frame!=null ? opts.frame : frameCounter++;
+  b.innerHTML = frameSVG(idx) + '<div class="txt '+sizeClass(plain.length)+'">'+html+'</div>';
+  if(opts.big) return b;
+  b.addEventListener("click", function(){
+    b.classList.remove("tap"); void b.offsetWidth; b.classList.add("tap");
+    if(opts.go){ current=opts.go; buildTabs(); render(); window.scrollTo({top:0}); return; }
+    if(f.missing){ openInfo(f.missing); return; }
+    speak(plain, b);
+    if(store.settings.big) showBig(text, idx);
+  });
+  return b;
+}
+
+var current = "all";
+function render(){
+  var grid = document.getElementById("grid");
+  var ha = document.getElementById("hurtArea");
+  grid.innerHTML = ""; frameCounter = 0;
+  if(current==="hurt"){ grid.style.display="none"; ha.style.display="block"; document.getElementById("noteArea").innerHTML=""; renderHurt(); return; }
+  grid.style.display=""; ha.style.display="none";
+  var list = CARDS.filter(function(c){ return current==="all" || c[0]===current; });
+  list.forEach(function(c){ grid.appendChild(cardEl(c[1], c[2]?{go:c[2]}:null)); });
+
+  if(current==="all" || current==="mine"){
+    store.custom.forEach(function(t, i){
+      var wrap = document.createElement("div"); wrap.style.position="relative";
+      var el = cardEl(t); el.style.width="100%";
+      if(el.classList.contains("wide")){ wrap.style.gridColumn="span 2"; el.classList.remove("wide"); }
+      wrap.appendChild(el);
+      var x = document.createElement("button");
+      x.className="del"; x.type="button"; x.textContent="×"; x.setAttribute("aria-label","Delete card: "+t);
+      x.addEventListener("click", function(ev){ ev.stopPropagation();
+        if(x.dataset.sure){ store.custom.splice(i,1); save(); render(); return; }
+        x.dataset.sure="1"; x.textContent="✓"; x.style.background="#ff9cc6"; toast("Tap ✓ to delete this card");
+        setTimeout(function(){ if(x.isConnected){ delete x.dataset.sure; x.textContent="×"; x.style.background=""; } }, 3000); });
+      wrap.appendChild(x);
+      grid.appendChild(wrap);
+    });
+    var m = document.createElement("button");
+    m.type="button"; m.className="makecard"; m.innerHTML="＋<br>Make my own card";
+    m.addEventListener("click", function(){ openModal("makeModal"); document.getElementById("fCard").value=""; setTimeout(function(){document.getElementById("fCard").focus();},50); });
+    grid.appendChild(m);
+  }
+
+  var note = document.getElementById("noteArea");
+  var needInfo = !store.info.name && (current==="all"||current==="me");
+  note.innerHTML = needInfo ? '<div class="note">♡ Tap <b>My info</b> to add your name, age and pronouns. Then the cards will say them for you.</div>' : "";
+}
+
+function buildTabs(){
+  var t = document.getElementById("tabs");
+  t.innerHTML = "";
+  CATS.forEach(function(c){
+    var b = document.createElement("button");
+    b.className="tab"; b.type="button"; b.role="tab"; b.textContent=c[1];
+    b.setAttribute("aria-selected", c[0]===current ? "true":"false");
+    b.addEventListener("click", function(){ current=c[0]; buildTabs(); render(); window.scrollTo({top:0}); });
+    t.appendChild(b);
+  });
+}
+
+/* ---------- big view ---------- */
+function showBig(text, idx){
+  var slot = document.getElementById("bigSlot");
+  slot.innerHTML = ""; slot.appendChild(cardEl(text,{big:true, frame:idx}));
+  document.getElementById("big").classList.add("open");
+}
+document.getElementById("big").addEventListener("click", function(){ this.classList.remove("open"); });
+
+/* ---------- modals ---------- */
+function openModal(id){ document.getElementById(id).classList.add("open"); }
+function closeModals(){ Array.prototype.forEach.call(document.querySelectorAll(".modal"), function(m){ m.classList.remove("open"); }); }
+Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function(b){ b.addEventListener("click", closeModals); });
+Array.prototype.forEach.call(document.querySelectorAll(".modal"), function(m){
+  m.addEventListener("click", function(e){ if(e.target===m) closeModals(); });
+});
+document.addEventListener("keydown", function(e){ if(e.key==="Escape"){ closeModals(); document.getElementById("big").classList.remove("open"); } });
+
+function openInfo(focusField){
+  document.getElementById("fName").value = store.info.name||"";
+  document.getElementById("fAge").value = store.info.age||"";
+  document.getElementById("fPro").value = store.info.pronouns||"";
+  document.getElementById("saveNote").textContent = canSave
+    ? "This is saved on this device, so you only need to type it once."
+    : "This browser can't save here, so you may need to type it again next time.";
+  openModal("infoModal");
+  var id = {name:"fName", age:"fAge", pronouns:"fPro"}[focusField] || "fName";
+  setTimeout(function(){ document.getElementById(id).focus(); }, 50);
+}
+document.getElementById("infoBtn").addEventListener("click", function(){ openInfo(); });
+document.getElementById("infoSave").addEventListener("click", function(){
+  store.info.name = document.getElementById("fName").value.trim();
+  store.info.age = document.getElementById("fAge").value.trim();
+  store.info.pronouns = document.getElementById("fPro").value.trim();
+  save(); closeModals(); render(); toast("Saved ♡");
+});
+
+document.getElementById("makeSave").addEventListener("click", function(){
+  var t = document.getElementById("fCard").value.trim();
+  if(!t){ toast("Type some words first"); return; }
+  store.custom.push(t); save(); closeModals(); render(); toast("Card added ♡");
+});
+
+document.getElementById("setBtn").addEventListener("click", function(){
+  loadVoices();
+  document.getElementById("fRate").value = store.settings.rate;
+  document.getElementById("fBig").checked = !!store.settings.big;
+  openModal("setModal");
+});
+document.getElementById("testVoice").addEventListener("click", function(){
+  var old = {voice:store.settings.voice, rate:store.settings.rate};
+  store.settings.voice = document.getElementById("fVoice").value;
+  store.settings.rate = Number(document.getElementById("fRate").value);
+  speak("Hello! This is how I sound.");
+  store.settings.voice = old.voice; store.settings.rate = old.rate;
+});
+document.getElementById("setSave").addEventListener("click", function(){
+  store.settings.voice = document.getElementById("fVoice").value;
+  store.settings.rate = Number(document.getElementById("fRate").value);
+  store.settings.big = document.getElementById("fBig").checked;
+  save(); closeModals(); toast("Saved ♡");
+});
+
+var tt;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.style.display="block";
+  clearTimeout(tt); tt = setTimeout(function(){ t.style.display="none"; }, 2600);
+}
+
+
+/* ---------- where it hurts ---------- */
+var hurtView = "front", hurtOn = [];
+var SKINS = ["#fff1ea","#fbdcc8","#e2b08c","#b07a55","#74503a"];
+var HAIRS = ["#e3d4fa","#fdf0b8","#ffd0e2","#b08a72","#5a4652"];
+var EARS = [["none","Human"],["cat","Cat"],["puppy","Puppy"],["bunny","Bunny"]];
+if(!store.settings.v2){ store.settings.v2=1; store.settings.hair=HAIRS[0]; store.settings.ears="none"; store.settings.skin=SKINS[0]; }
+function mx(x){ return 300-x; }
+function line(cls,a,b,w){ return '<line class="'+cls+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke-width="'+w+'" stroke-linecap="round"/>'; }
+function limb(a,b,w,cls){ return line("ol",a,b,w+4)+line(cls||"skl",a,b,w); }
+function frill(x0,x1,yTop,yBot,n,fill){
+  var st=(x1-x0)/n, r=st*0.6, d="M"+x0+" "+yTop+" L"+x1+" "+yTop+" L"+x1+" "+yBot, i;
+  for(i=0;i<n;i++) d+=" a"+r+" "+r+" 0 0 1 "+(-st)+" 0";
+  return '<path class="cl" d="'+d+'Z" fill="'+fill+'"/>';
+}
+function sidePart(id, what, shapes){
+  return [
+    {id:id+"A", front:"my right "+what, back:"my left "+what, svg:shapes(function(x){return x;})},
+    {id:id+"B", front:"my left "+what, back:"my right "+what, svg:shapes(mx)}
+  ];
+}
+function earShape(f){
+  var t = store.settings.ears; if(t==="none") return '<ellipse class="sk" cx="'+f(78)+'" cy="176" rx="8" ry="11"/><path d="M'+f(77)+' 170 q'+(f(0)?3:-3)+' 6 0 12" stroke="#e8b8b8" stroke-width="1.4" fill="none"/>';
+  if(t==="bunny") return '<ellipse class="hr" cx="'+f(116)+'" cy="44" rx="17" ry="44" transform="rotate('+(f(0)?-14:14)+' '+f(116)+' 44)"/>'+
+    '<ellipse cx="'+f(116)+'" cy="48" rx="8" ry="32" fill="#ffd1dc" transform="rotate('+(f(0)?-14:14)+' '+f(116)+' 48)"/>';
+  if(t==="cat") return '<path class="hr" d="M'+f(80)+' 104 L'+f(90)+' 36 L'+f(134)+' 78 Z" stroke-linejoin="round"/>'+
+    '<path d="M'+f(90)+' 92 L'+f(96)+' 54 L'+f(120)+' 80 Z" fill="#ffd1dc"/>';
+  return '<path class="hr" d="M'+f(78)+' 106 Q'+f(84)+' 30 '+f(136)+' 76 Z" stroke-linejoin="round"/>'+
+    '<path d="M'+f(90)+' 92 Q'+f(94)+' 52 '+f(120)+' 78 Z" fill="#fff4e8"/>';
+}
+function partsList(){
+  var P = [];
+  P = P.concat(sidePart("leg","leg",function(f){ return limb([f(134),378],[f(134),448],18)+limb([f(134),456],[f(134),502],19,"sockl")+
+    '<circle cx="'+(f(134)-4)+'" cy="470" r="1.8" fill="#fff"/><circle cx="'+(f(134)+4)+'" cy="482" r="1.8" fill="#fff"/><circle cx="'+(f(134)-3)+'" cy="494" r="1.8" fill="#fff"/>'; }));
+  P = P.concat(sidePart("knee","knee",function(f){ return '<circle class="sk joint" cx="'+f(134)+'" cy="448" r="10"/>'; }));
+  P = P.concat(sidePart("foot","foot",function(f){ return '<path class="cl" d="M'+(f(134)-17)+' 518 Q'+(f(134)-18)+' 504 '+f(134)+' 504 Q'+(f(134)+16)+' 504 '+(f(134)+16)+' 518 Z" fill="#cdeee0"/>'+
+    '<line x1="'+(f(134)-12)+'" y1="510" x2="'+(f(134)+12)+'" y2="510" stroke="#b98fa0" stroke-width="2"/>'+
+    '<g transform="translate('+f(134)+' 510) scale(.4)" pointer-events="none">'+SH.heart("#ffb3cf")+'</g>'; }));
+  P = P.concat(sidePart("arm","arm",function(f){ return limb([f(110),256],[f(103),298],13)+limb([f(103),300],[f(100),336],12); }));
+  P = P.concat(sidePart("elbow","elbow",function(f){ return '<circle class="sk joint" cx="'+f(103)+'" cy="302" r="7"/>'; }));
+  P = P.concat(sidePart("hand","hand",function(f){ return '<circle class="sk" cx="'+f(100)+'" cy="347" r="11"/>'; }));
+  P.push({id:"hips", front:"my hips", back:"my bottom", plural:true, svg:
+    frill(88,212,364,384,10,"#ffffff")+frill(94,206,346,368,9,"#e6dbff")+
+    '<path class="cl" d="M112 320 L188 320 L200 352 L100 352 Z" fill="#cdeee0" stroke-linejoin="round"/>'+
+    '<path d="M108 340 H192" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/>'});
+  P.push({id:"tummy", front:"my tummy", back:"my lower back", svg:
+    '<rect class="cl" x="114" y="286" width="72" height="38" rx="10" fill="#fff4f8"/>'+
+    frill(112,188,316,326,8,"#fff")});
+  P.push({id:"chest", front:"my chest", back:"my upper back", svg:
+    '<ellipse class="cl" cx="113" cy="254" rx="17" ry="15" fill="#cdeee0"/><ellipse class="cl" cx="187" cy="254" rx="17" ry="15" fill="#cdeee0"/>'+
+    '<rect class="cl" x="114" y="236" width="72" height="56" rx="14" fill="#fff4f8"/>'+
+    (hurtView==="front"
+      ? '<path d="M136 237 Q150 250 164 237" stroke="#ffb3cf" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+        '<g transform="translate(140 268) scale(.75)">'+SH.star("#fdf0b8")+'</g><g transform="translate(160 276) scale(.55)">'+SH.star("#e6dbff")+'</g><g transform="translate(156 258) scale(.4)">'+SH.star("#cdeee0")+'</g>'
+      : '<path class="cl" d="M118 244 Q150 260 182 244" fill="none"/>')});
+  P.push({id:"throat", front:"my throat", back:"my neck", svg:'<rect class="sk" x="139" y="218" width="22" height="24" rx="7"/>'});
+  if(store.settings.ears!=="none") P = P.concat(sidePart("ear","ear",function(f){ return earShape(f); }));
+  P.push({id:"head", front:"my head", back:"the back of my head", svg:'<path class="sk" d="M84 140 C84 94 216 94 216 140 C216 180 196 210 170 222 Q150 232 130 222 C104 210 84 180 84 140 Z"/>'+
+    (hurtView==="back"?'<path class="hr" d="M78 150 C70 70 230 70 222 150 C222 196 196 222 150 224 C104 222 78 196 78 150 Z"/>'+
+      '<path d="M110 100 Q150 120 190 100 M120 150 Q150 170 180 150" stroke="rgba(255,255,255,.35)" stroke-width="3" fill="none"/>':'')+
+    (hurtView==="front"?'<ellipse cx="111" cy="192" rx="10" ry="5.5" fill="#ffb9cf" opacity=".75"/><ellipse cx="189" cy="192" rx="10" ry="5.5" fill="#ffb9cf" opacity=".75"/>'+
+      '<path d="M106 190l-2 4M111 190l-2 4M116 190l-2 4M184 190l-2 4M189 190l-2 4M194 190l-2 4" stroke="#f58fb0" stroke-width="1.2"/>':'')});
+  return P;
+}
+function backDecor(){
+  var h = 'fill="var(--hair)" stroke="#b98fa0" stroke-width="2" pointer-events="none"';
+  var len = store.settings.len||"long", bot = len==="short" ? 214 : len==="medium" ? 268 : 336;
+  var side = function(f){ return '<path d="M'+f(84)+' 118 C'+f(64)+' 160 '+f(58)+' 220 '+f(58)+' '+(bot-8)+' Q'+f(58)+' '+bot+' '+f(66)+' '+bot+' L'+f(100)+' '+bot+' Q'+f(106)+' '+bot+' '+f(106)+' '+(bot-8)+' C'+f(104)+' 200 '+f(106)+' 160 '+f(112)+' 140 Z" '+h+'/>'; };
+  return '<circle cx="150" cy="146" r="80" '+h+'/>'+ side(function(x){return x;}) + side(mx);
+
+}
+function topDecor(){
+  var h = 'fill="var(--hair)" stroke="#b98fa0" stroke-width="1.6" pointer-events="none"';
+  var shine = '<ellipse cx="114" cy="102" rx="10" ry="5" fill="#fff" opacity=".75" transform="rotate(-30 114 102)" pointer-events="none"/>'+
+              '<ellipse cx="186" cy="98" rx="7" ry="3.5" fill="#fff" opacity=".75" transform="rotate(25 186 98)" pointer-events="none"/>'+
+              ''+(store.settings.len==="short"?'':'<ellipse cx="66" cy="214" rx="3.5" ry="9" fill="#fff" opacity=".6" pointer-events="none"/><ellipse cx="234" cy="214" rx="3.5" ry="9" fill="#fff" opacity=".6" pointer-events="none"/>');
+  var bows = '';
+  if(hurtView==="front"){
+    return '<path d="M70 210 C54 48 246 48 230 210 C226 184 218 158 206 142 Q190 152 174 145 Q162 153 150 147 Q138 153 126 145 Q110 152 94 142 C82 158 74 184 70 210 Z" '+h+' stroke-linejoin="round"/>'+
+      '<path d="M150 70 Q146 100 150 146" stroke="#b98fa0" stroke-width="1.1" fill="none" opacity=".45" pointer-events="none"/>'+
+      shine + bows;
+  }
+  var len = store.settings.len||"long", bot = len==="short" ? 214 : len==="medium" ? 268 : 336;
+  var fillOnly = 'fill="var(--hair)" pointer-events="none"';
+  var back = '<path d="M58 196 L242 196 L242 '+(bot-8)+' Q242 '+bot+' 234 '+bot+' L66 '+bot+' Q58 '+bot+' 58 '+(bot-8)+' Z" '+fillOnly+'/>'+
+    '<path d="M58 196 L58 '+(bot-8)+' Q58 '+bot+' 66 '+bot+' L234 '+bot+' Q242 '+bot+' 242 '+(bot-8)+' L242 196" stroke="#b98fa0" stroke-width="2" fill="none" pointer-events="none"/>'+
+    '<path d="M110 210 Q106 '+(bot-40)+' 112 '+(bot-6)+' M150 214 Q148 '+(bot-40)+' 150 '+(bot-4)+' M190 210 Q194 '+(bot-40)+' 188 '+(bot-6)+'" stroke="#b98fa0" stroke-width="1.1" fill="none" opacity=".5" pointer-events="none"/>'+
+    '<ellipse cx="96" cy="'+(len==="short"?204:236)+'" rx="4" ry="10" fill="#fff" opacity=".5" pointer-events="none"/>';
+  return bows + back + (len==="long" ? '' : '<g transform="translate(150 300) scale(1.3)" pointer-events="none">'+SH.bow("#a9cdf7")+'</g>');
+}
+function faceParts(){
+  var ears = store.settings.ears==="none" ? sidePart("ear","ear",function(f){ return earShape(f); }) : [];
+  if(hurtView!=="front") return ears;
+  return ears.concat([
+    {id:"eyes", front:"my eyes", plural:true, svg:'<rect class="hit" x="104" y="150" width="92" height="40"/>'+
+      '<path d="M114 166 Q127 164 140 167 Q139 184 127 184 Q115 184 114 166 Z" fill="#4a3040"/><ellipse cx="127" cy="179" rx="7.5" ry="3.2" fill="#d79ab8"/><circle cx="131" cy="172" r="3.2" fill="#fff"/><circle cx="122" cy="178" r="1.5" fill="#fff"/><path d="M141 164 Q127 160 113 168" stroke="#4a3040" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M114 167 l-4 2 M116 165 l-4 -2" stroke="#4a3040" stroke-width="1.4" stroke-linecap="round"/><path d="M160 166 Q173 164 186 167 Q185 184 173 184 Q161 184 160 166 Z" fill="#4a3040"/><ellipse cx="173" cy="179" rx="7.5" ry="3.2" fill="#d79ab8"/><circle cx="169" cy="172" r="3.2" fill="#fff"/><circle cx="178" cy="178" r="1.5" fill="#fff"/><path d="M159 164 Q173 160 187 168" stroke="#4a3040" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M186 167 l4 2 M184 165 l4 -2" stroke="#4a3040" stroke-width="1.4" stroke-linecap="round"/>'},
+    {id:"mouth", front:"my mouth", svg:'<rect class="hit" x="136" y="194" width="28" height="16"/>'+
+      '<path d="M144 200 Q147 203 150 200 Q153 203 156 200" stroke="#8a5a6a" stroke-width="1.8" fill="none" stroke-linecap="round"/>'}
+  ]);
+}
+function label(p){ return hurtView==="front" ? p.front : (p.back||p.front); }
+function sentence(p){ var l = label(p); return l.charAt(0).toUpperCase()+l.slice(1)+(p.plural && !/bottom/.test(l) ? " hurt." : " hurts."); }
+
+function renderHurt(){
+  var ha = document.getElementById("hurtArea");
+  var oldB = B; B = "#b98fa0";
+  var parts = partsList(), face = faceParts(), all = parts.concat(face);
+  var svg = '<svg viewBox="14 -8 272 540" role="group" aria-label="Body. Tap where it hurts." style="--skin:'+store.settings.skin+';--hair:'+store.settings.hair+'">';
+  svg += backDecor();
+  function g(p){ return '<g class="part'+(hurtOn.indexOf(p.id)>-1?" on":"")+'" data-id="'+p.id+'" tabindex="0" role="button" aria-label="'+esc(label(p))+'">'+p.svg+'</g>'; }
+  parts.forEach(function(p){ svg += g(p); });
+  svg += topDecor();
+  if(hurtView==="back") parts.forEach(function(p){
+    if(hurtOn.indexOf(p.id)>-1 && /head|throat|chest|tummy|hips|arm|elbow|hand/.test(p.id)) svg += '<g class="part on" pointer-events="none">'+p.svg+'</g>';
+  });
+  face.forEach(function(p){ svg += g(p); });
+  svg += '</svg>';
+  B = oldB;
+
+  var chosen = hurtOn.map(function(id){ return all.filter(function(p){return p.id===id;})[0]; }).filter(Boolean);
+  var sayText = chosen.length ? chosen.map(sentence).join(" ") : "Tap where it hurts ♡";
+
+  ha.innerHTML =
+    '<div class="hurt">'+
+      '<div class="avbox">'+
+        '<div class="seg">'+
+          '<button class="tab" type="button" data-view="front" aria-selected="'+(hurtView==="front")+'">Front</button>'+
+          '<button class="tab" type="button" data-view="back" aria-selected="'+(hurtView==="back")+'">Back</button>'+
+        '</div>'+ svg +
+        '<div class="swatches"><span class="swl">Skin</span>'+SKINS.map(function(c){return '<button class="sw" type="button" data-skin="'+c+'" style="background:'+c+'" aria-label="Skin color" aria-pressed="'+(c===store.settings.skin)+'"></button>';}).join("")+'</div>'+
+        '<div class="swatches"><span class="swl">Hair</span>'+HAIRS.map(function(c){return '<button class="sw" type="button" data-hair="'+c+'" style="background:'+c+'" aria-label="Hair color" aria-pressed="'+(c===store.settings.hair)+'"></button>';}).join("")+'</div>'+
+        '<div class="seg" style="margin-top:8px">'+[["short","Short"],["medium","Medium"],["long","Long"]].map(function(e){return '<button class="tab" type="button" data-len="'+e[0]+'" aria-selected="'+(e[0]===(store.settings.len||"long"))+'">'+e[1]+' hair</button>';}).join("")+'</div>'+
+        '<div class="seg" style="margin-top:8px">'+EARS.map(function(e){return '<button class="tab" type="button" data-ears="'+e[0]+'" aria-selected="'+(e[0]===store.settings.ears)+'">'+e[1]+' ears</button>';}).join("")+'</div>'+
+      '</div>'+
+      '<div class="side">'+
+        '<div class="say" aria-live="polite">'+esc(sayText)+'</div>'+
+        '<div class="btns">'+
+          '<button class="pbtn" type="button" data-sayall style="background:#ffd6e8">🔊 Say it again</button>'+
+          '<button class="pbtn" type="button" data-clear style="background:#fff">Clear</button>'+
+        '</div>'+
+        '<h3>How much does it hurt?</h3>'+
+        '<div class="btns">'+
+          '<button class="pbtn" type="button" data-say="It hurts a little." style="background:#e8f7d8">🙂 A little</button>'+
+          '<button class="pbtn" type="button" data-say="It hurts some." style="background:#fff3b8">😐 Some</button>'+
+          '<button class="pbtn" type="button" data-say="It hurts a lot." style="background:#ffd9b3">😣 A lot</button>'+
+          '<button class="pbtn" type="button" data-say="It hurts really, really bad. I need help." style="background:#ffb3c4">😭 Really bad</button>'+
+        '</div>'+
+        '<h3>More</h3>'+
+        '<div class="btns">'+
+          '<button class="pbtn" type="button" data-say="It hurts all over." style="background:#e3f2ff">It hurts all over</button>'+
+          '<button class="pbtn" type="button" data-say="I don\'t know where it hurts." style="background:#e3f2ff">I don\'t know where</button>'+
+          '<button class="pbtn" type="button" data-say="I feel sick." style="background:#f7f0ff">I feel sick</button>'+
+          '<button class="pbtn" type="button" data-say="It started just now." style="background:#f7f0ff">It just started</button>'+
+          '<button class="pbtn" type="button" data-say="It has hurt for a long time." style="background:#f7f0ff">It hurt for a long time</button>'+
+          '<button class="pbtn" type="button" data-say="Please get help." style="background:#ffd6e8">Please get help</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+
+  function tapPart(g){
+    var id = g.getAttribute("data-id");
+    var p = all.filter(function(x){return x.id===id;})[0];
+    var i = hurtOn.indexOf(id);
+    if(i>-1){ hurtOn.splice(i,1); renderHurt(); return; }
+    hurtOn.push(id); renderHurt(); speak(sentence(p));
+  }
+  Array.prototype.forEach.call(ha.querySelectorAll(".part"), function(g){
+    g.addEventListener("click", function(){ tapPart(g); });
+    g.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tapPart(g); } });
+  });
+  Array.prototype.forEach.call(ha.querySelectorAll("[data-view]"), function(b){
+    b.addEventListener("click", function(){ hurtView=b.getAttribute("data-view"); hurtOn=[]; renderHurt(); });
+  });
+  Array.prototype.forEach.call(ha.querySelectorAll("[data-skin]"), function(b){
+    b.addEventListener("click", function(){ store.settings.skin=b.getAttribute("data-skin"); save(); renderHurt(); });
+  });
+  Array.prototype.forEach.call(ha.querySelectorAll("[data-hair]"), function(b){
+    b.addEventListener("click", function(){ store.settings.hair=b.getAttribute("data-hair"); save(); renderHurt(); });
+  });
+  Array.prototype.forEach.call(ha.querySelectorAll("[data-len]"), function(b){
+    b.addEventListener("click", function(){ store.settings.len=b.getAttribute("data-len"); save(); renderHurt(); });
+  });
+  Array.prototype.forEach.call(ha.querySelectorAll("[data-ears]"), function(b){
+    b.addEventListener("click", function(){ store.settings.ears=b.getAttribute("data-ears"); save(); renderHurt(); });
+  });
+  Array.prototype.forEach.call(ha.querySelectorAll("[data-say]"), function(b){
+    b.addEventListener("click", function(){ speak(b.getAttribute("data-say")); });
+  });
+  ha.querySelector("[data-sayall]").addEventListener("click", function(){ speak(chosen.length ? chosen.map(sentence).join(" ") : "It hurts."); });
+  ha.querySelector("[data-clear]").addEventListener("click", function(){ hurtOn=[]; renderHurt(); });
+}
+
+buildTabs(); render();
+})();
+</script>
+</body>
+</html>
