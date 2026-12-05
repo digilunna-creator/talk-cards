@@ -89,6 +89,8 @@
     border:2px solid var(--brown); background:#fff; color:var(--ink); font-size:16px; line-height:1;
     cursor:pointer; z-index:2;
   }
+  .catpill{display:block; width:100%; margin-top:6px; font:inherit; font-size:14px; padding:7px 8px; border-radius:999px;
+    border:2px dashed #f09ac0; background:#fff; color:#e2558f; cursor:pointer}
   .makecard{
     aspect-ratio:300/175; border:3px dashed #f09ac0; border-radius:22px; background:rgba(255,255,255,.7);
     font:inherit; font-size:18px; color:#e2558f; cursor:pointer;
@@ -212,12 +214,27 @@
     <h2 id="makeTitle">Make my own card</h2>
     <label for="fCard">What should the card say?</label>
     <textarea id="fCard" placeholder="Type your words here"></textarea>
-    <label for="fCat">Which category does it go in?</label>
+    <label for="fCat">Put it in a category too? (optional)</label>
     <select id="fCat"></select>
-    <label class="check"><input type="checkbox" id="fMine" checked> Also put it in My cards</label>
+    <div class="small">It always saves in My cards.</div>
     <div class="row">
       <button class="hbtn" data-close>Cancel</button>
       <button class="hbtn main" id="makeSave">Add card</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add to category -->
+<div class="modal" id="catModal" role="dialog" aria-modal="true" aria-labelledby="catTitle">
+  <div class="sheet">
+    <h2 id="catTitle">Add to a category</h2>
+    <div class="small" id="catCardText" style="font-size:16px;color:var(--ink)"></div>
+    <label for="fCat2">Category</label>
+    <select id="fCat2"></select>
+    <div class="small">It stays in My cards too.</div>
+    <div class="row">
+      <button class="hbtn" data-close>Cancel</button>
+      <button class="hbtn main" id="catSave">Save</button>
     </div>
   </div>
 </div>
@@ -254,7 +271,7 @@ try{
   if(raw){ var s = JSON.parse(raw);
     store.info = Object.assign(store.info, s.info||{});
     store.custom = (Array.isArray(s.custom) ? s.custom : []).map(function(c){
-      return typeof c==="string" ? {t:c, cat:"", mine:true} : {t:String(c.t||""), cat:c.cat||"", mine:!!c.mine};
+      return typeof c==="string" ? {t:c, cat:"", mine:true} : {t:String(c.t||""), cat:c.cat||"", mine:true};
     }).filter(function(c){ return c.t; });
     store.settings = Object.assign(store.settings, s.settings||{});
   }
@@ -524,7 +541,7 @@ function render(){
 
   if(current!=="hurt"){
     store.custom.forEach(function(card, i){
-      var show = current==="all" || (current==="mine" ? card.mine : card.cat===current);
+      var show = current==="all" || current==="mine" || card.cat===current;
       if(!show) return;
       var t = card.t;
       var wrap = document.createElement("div"); wrap.style.position="relative";
@@ -535,13 +552,20 @@ function render(){
       x.className="del"; x.type="button"; x.textContent="×"; x.setAttribute("aria-label","Delete card: "+t);
       x.addEventListener("click", function(ev){ ev.stopPropagation();
         if(x.dataset.sure){
-          if(current==="mine" && card.cat){ card.mine=false; }          // remove from My cards only
-          else if(current!=="all" && current!=="mine" && card.mine){ card.cat=""; } // remove from this category only
+          if(current!=="all" && current!=="mine"){ card.cat=""; toast("Taken out of this category. It's still in My cards."); }
           else { store.custom.splice(i,1); }
           save(); render(); return; }
         x.dataset.sure="1"; x.textContent="✓"; x.style.background="#ff9cc6"; toast("Tap ✓ to delete this card");
         setTimeout(function(){ if(x.isConnected){ delete x.dataset.sure; x.textContent="×"; x.style.background=""; } }, 3000); });
       wrap.appendChild(x);
+      if(current==="mine"){
+        var pill = document.createElement("button");
+        pill.type="button"; pill.className="catpill";
+        var cn = card.cat ? (CATS.filter(function(c){return c[0]===card.cat;})[0]||[,""])[1] : "";
+        pill.textContent = cn ? "In " + cn + " ✎" : "＋ Add to a category";
+        pill.addEventListener("click", function(){ openCat(i); });
+        wrap.appendChild(pill);
+      }
       grid.appendChild(wrap);
     });
     var m = document.createElement("button");
@@ -603,25 +627,38 @@ document.getElementById("infoSave").addEventListener("click", function(){
   save(); closeModals(); render(); toast("Saved ♡");
 });
 
+function catOptions(){
+  return '<option value="">No category, just My cards</option>' + CATS.filter(function(c){ return c[0]!=="all" && c[0]!=="mine" && c[0]!=="hurt"; })
+    .map(function(c){ return '<option value="'+c[0]+'">'+esc(c[1])+'</option>'; }).join("");
+}
+var catIndex = -1;
+function openCat(i){
+  catIndex = i;
+  var sel = document.getElementById("fCat2");
+  sel.innerHTML = catOptions(); sel.value = store.custom[i].cat || "";
+  document.getElementById("catCardText").textContent = "\u201C" + store.custom[i].t + "\u201D";
+  openModal("catModal");
+}
+document.getElementById("catSave").addEventListener("click", function(){
+  if(catIndex<0 || !store.custom[catIndex]) return;
+  var cat = document.getElementById("fCat2").value;
+  store.custom[catIndex].cat = cat; save(); closeModals(); render();
+  toast(cat ? "Added to " + CATS.filter(function(c){return c[0]===cat;})[0][1] + " ♡" : "Just in My cards now ♡");
+});
 function openMake(){
   var sel = document.getElementById("fCat");
-  sel.innerHTML = '<option value="">Pick a category…</option>' + CATS.filter(function(c){ return c[0]!=="all" && c[0]!=="mine" && c[0]!=="hurt"; })
-    .map(function(c){ return '<option value="'+c[0]+'">'+esc(c[1])+'</option>'; }).join("");
+  sel.innerHTML = catOptions();
   sel.value = (current!=="all" && current!=="mine") ? current : "";
   document.getElementById("fCard").value = "";
-  document.getElementById("fMine").checked = true;
   openModal("makeModal");
   setTimeout(function(){ document.getElementById("fCard").focus(); }, 50);
 }
 document.getElementById("makeSave").addEventListener("click", function(){
   var t = document.getElementById("fCard").value.trim();
   var cat = document.getElementById("fCat").value;
-  var mine = document.getElementById("fMine").checked;
   if(!t){ toast("Type some words first"); return; }
-  if(!cat){ toast("Pick a category first"); document.getElementById("fCat").focus(); return; }
-  store.custom.push({t:t, cat:cat, mine:mine}); save(); closeModals(); render();
-  var name = CATS.filter(function(c){return c[0]===cat;})[0][1];
-  toast("Saved in " + name + (mine ? " and My cards" : "") + " ♡");
+  store.custom.push({t:t, cat:cat, mine:true}); save(); closeModals(); render();
+  toast(cat ? "Saved in My cards and " + CATS.filter(function(c){return c[0]===cat;})[0][1] + " ♡" : "Saved in My cards ♡");
 });
 
 document.getElementById("setBtn").addEventListener("click", function(){
