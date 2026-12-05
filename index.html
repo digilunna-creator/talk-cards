@@ -216,6 +216,7 @@
     <textarea id="fCard" placeholder="Type your words here"></textarea>
     <label for="fCat">Put it in a category too? (optional)</label>
     <select id="fCat"></select>
+    <input type="text" id="fNewCat" placeholder="Name your new category" maxlength="30" style="display:none;margin-top:8px">
     <div class="small">It always saves in My cards.</div>
     <div class="row">
       <button class="hbtn" data-close>Cancel</button>
@@ -231,6 +232,7 @@
     <div class="small" id="catCardText" style="font-size:16px;color:var(--ink)"></div>
     <label for="fCat2">Category</label>
     <select id="fCat2"></select>
+    <input type="text" id="fNewCat2" placeholder="Name your new category" maxlength="30" style="display:none;margin-top:8px">
     <div class="small">It stays in My cards too.</div>
     <div class="row">
       <button class="hbtn" data-close>Cancel</button>
@@ -265,11 +267,13 @@
 /* ---------- saving ---------- */
 var KEY = "talkcards.v1";
 var canSave = true;
-var store = {info:{name:"",age:"",pronouns:""}, custom:[], settings:{voice:"", rate:1, big:false, skin:"#f5c6a0"}};
+var store = {info:{name:"",age:"",pronouns:""}, custom:[], cats:[], settings:{voice:"", rate:1, big:false, skin:"#f5c6a0"}};
 try{
   var raw = localStorage.getItem(KEY);
   if(raw){ var s = JSON.parse(raw);
     store.info = Object.assign(store.info, s.info||{});
+    store.cats = (Array.isArray(s.cats) ? s.cats : []).filter(function(c){ return c && c.id && c.name; })
+      .map(function(c){ return {id:String(c.id), name:String(c.name)}; });
     store.custom = (Array.isArray(s.custom) ? s.custom : []).map(function(c){
       return typeof c==="string" ? {t:c, cat:"", mine:true} : {t:String(c.t||""), cat:c.cat||"", mine:true};
     }).filter(function(c){ return c.t; });
@@ -286,6 +290,14 @@ var CATS = [
   ["all","All"],["me","About me"],["ans","Answers"],["feel","Feelings"],["body","My body"],["hurt","Where it hurts"],
   ["sense","Too much"],["need","I need"],["ask","Asking"],["love","Love"],["mine","My cards"]
 ];
+function catList(){
+  var list = CATS.slice(), at = list.length-1;
+  for(var i=0;i<list.length;i++) if(list[i][0]==="mine") at = i;
+  var extra = store.cats.map(function(c){ return [c.id, c.name]; });
+  return list.slice(0,at).concat(extra, list.slice(at));
+}
+function catName(id){ var c = catList().filter(function(x){return x[0]===id;})[0]; return c ? c[1] : ""; }
+
 var CARDS = [
   // About me
   ["me","Hello, my name is {name}"],
@@ -561,7 +573,7 @@ function render(){
       if(current==="mine"){
         var pill = document.createElement("button");
         pill.type="button"; pill.className="catpill";
-        var cn = card.cat ? (CATS.filter(function(c){return c[0]===card.cat;})[0]||[,""])[1] : "";
+        var cn = card.cat ? (catList().filter(function(c){return c[0]===card.cat;})[0]||[,""])[1] : "";
         pill.textContent = cn ? "In " + cn + " ✎" : "＋ Add to a category";
         pill.addEventListener("click", function(){ openCat(i); });
         wrap.appendChild(pill);
@@ -577,12 +589,26 @@ function render(){
   var note = document.getElementById("noteArea");
   var needInfo = !store.info.name && (current==="all"||current==="me");
   note.innerHTML = needInfo ? '<div class="note">♡ Tap <b>My info</b> to add your name, age and pronouns. Then the cards will say them for you.</div>' : "";
+  var mineCat = store.cats.filter(function(c){ return c.id===current; })[0];
+  if(mineCat){
+    var bar = document.createElement("div"); bar.className="note"; bar.style.display="flex"; bar.style.alignItems="center"; bar.style.gap="10px";
+    var lbl = document.createElement("span"); lbl.style.flex="1"; lbl.textContent = "♡ Your category: " + mineCat.name;
+    var del = document.createElement("button"); del.type="button"; del.className="hbtn"; del.textContent="Delete category";
+    del.addEventListener("click", function(){
+      if(!del.dataset.sure){ del.dataset.sure="1"; del.textContent="Tap again to delete"; del.style.background="#ff9cc6";
+        setTimeout(function(){ if(del.isConnected){ delete del.dataset.sure; del.textContent="Delete category"; del.style.background=""; } }, 3000); return; }
+      store.cats = store.cats.filter(function(c){ return c.id!==mineCat.id; });
+      store.custom.forEach(function(c){ if(c.cat===mineCat.id) c.cat=""; });
+      save(); current="mine"; buildTabs(); render(); toast("Category deleted. Its cards are still in My cards.");
+    });
+    bar.appendChild(lbl); bar.appendChild(del); note.appendChild(bar);
+  }
 }
 
 function buildTabs(){
   var t = document.getElementById("tabs");
   t.innerHTML = "";
-  CATS.forEach(function(c){
+  catList().forEach(function(c){
     var b = document.createElement("button");
     b.className="tab"; b.type="button"; b.role="tab"; b.textContent=c[1];
     b.setAttribute("aria-selected", c[0]===current ? "true":"false");
@@ -628,37 +654,56 @@ document.getElementById("infoSave").addEventListener("click", function(){
 });
 
 function catOptions(){
-  return '<option value="">No category, just My cards</option>' + CATS.filter(function(c){ return c[0]!=="all" && c[0]!=="mine" && c[0]!=="hurt"; })
-    .map(function(c){ return '<option value="'+c[0]+'">'+esc(c[1])+'</option>'; }).join("");
+  return '<option value="">No category, just My cards</option>' + catList().filter(function(c){ return c[0]!=="all" && c[0]!=="mine" && c[0]!=="hurt"; })
+    .map(function(c){ return '<option value="'+esc(c[0])+'">'+esc(c[1])+'</option>'; }).join("") +
+    '<option value="__new">＋ Make a new category…</option>';
+}
+function watchNew(selId, inId){
+  var sel = document.getElementById(selId), inp = document.getElementById(inId);
+  inp.value = ""; inp.style.display = sel.value==="__new" ? "block" : "none";
+  sel.onchange = function(){ inp.style.display = sel.value==="__new" ? "block" : "none"; if(sel.value==="__new") inp.focus(); };
+}
+// returns category id, "" for none, or null if a new name is missing
+function pickedCat(selId, inId){
+  var v = document.getElementById(selId).value;
+  if(v!=="__new") return v;
+  var name = document.getElementById(inId).value.trim();
+  if(!name){ toast("Type a name for your new category"); document.getElementById(inId).focus(); return null; }
+  var same = catList().filter(function(c){ return c[1].toLowerCase()===name.toLowerCase(); })[0];
+  if(same && same[0]!=="all" && same[0]!=="mine" && same[0]!=="hurt") return same[0];
+  var id = "c" + Date.now().toString(36);
+  store.cats.push({id:id, name:name}); buildTabs();
+  return id;
 }
 var catIndex = -1;
 function openCat(i){
   catIndex = i;
   var sel = document.getElementById("fCat2");
-  sel.innerHTML = catOptions(); sel.value = store.custom[i].cat || "";
+  sel.innerHTML = catOptions(); sel.value = store.custom[i].cat || ""; watchNew("fCat2","fNewCat2");
   document.getElementById("catCardText").textContent = "\u201C" + store.custom[i].t + "\u201D";
   openModal("catModal");
 }
 document.getElementById("catSave").addEventListener("click", function(){
   if(catIndex<0 || !store.custom[catIndex]) return;
-  var cat = document.getElementById("fCat2").value;
+  var cat = pickedCat("fCat2","fNewCat2"); if(cat===null) return;
   store.custom[catIndex].cat = cat; save(); closeModals(); render();
-  toast(cat ? "Added to " + CATS.filter(function(c){return c[0]===cat;})[0][1] + " ♡" : "Just in My cards now ♡");
+  toast(cat ? "Added to " + catName(cat) + " ♡" : "Just in My cards now ♡");
 });
 function openMake(){
   var sel = document.getElementById("fCat");
   sel.innerHTML = catOptions();
   sel.value = (current!=="all" && current!=="mine") ? current : "";
+  watchNew("fCat","fNewCat");
   document.getElementById("fCard").value = "";
   openModal("makeModal");
   setTimeout(function(){ document.getElementById("fCard").focus(); }, 50);
 }
 document.getElementById("makeSave").addEventListener("click", function(){
   var t = document.getElementById("fCard").value.trim();
-  var cat = document.getElementById("fCat").value;
+  var cat = pickedCat("fCat","fNewCat"); if(cat===null) return;
   if(!t){ toast("Type some words first"); return; }
   store.custom.push({t:t, cat:cat, mine:true}); save(); closeModals(); render();
-  toast(cat ? "Saved in My cards and " + CATS.filter(function(c){return c[0]===cat;})[0][1] + " ♡" : "Saved in My cards ♡");
+  toast(cat ? "Saved in My cards and " + catName(cat) + " ♡" : "Saved in My cards ♡");
 });
 
 document.getElementById("setBtn").addEventListener("click", function(){
