@@ -212,6 +212,9 @@
     <h2 id="makeTitle">Make my own card</h2>
     <label for="fCard">What should the card say?</label>
     <textarea id="fCard" placeholder="Type your words here"></textarea>
+    <label for="fCat">Which category does it go in?</label>
+    <select id="fCat"></select>
+    <label class="check"><input type="checkbox" id="fMine" checked> Also put it in My cards</label>
     <div class="row">
       <button class="hbtn" data-close>Cancel</button>
       <button class="hbtn main" id="makeSave">Add card</button>
@@ -250,7 +253,9 @@ try{
   var raw = localStorage.getItem(KEY);
   if(raw){ var s = JSON.parse(raw);
     store.info = Object.assign(store.info, s.info||{});
-    store.custom = Array.isArray(s.custom) ? s.custom : [];
+    store.custom = (Array.isArray(s.custom) ? s.custom : []).map(function(c){
+      return typeof c==="string" ? {t:c, cat:"", mine:true} : {t:String(c.t||""), cat:c.cat||"", mine:!!c.mine};
+    }).filter(function(c){ return c.t; });
     store.settings = Object.assign(store.settings, s.settings||{});
   }
 }catch(e){ canSave = false; }
@@ -517,8 +522,11 @@ function render(){
   var list = CARDS.filter(function(c){ return current==="all" || c[0]===current; });
   list.forEach(function(c){ grid.appendChild(cardEl(c[1], c[2]?{go:c[2]}:null)); });
 
-  if(current==="all" || current==="mine"){
-    store.custom.forEach(function(t, i){
+  if(current!=="hurt"){
+    store.custom.forEach(function(card, i){
+      var show = current==="all" || (current==="mine" ? card.mine : card.cat===current);
+      if(!show) return;
+      var t = card.t;
       var wrap = document.createElement("div"); wrap.style.position="relative";
       var el = cardEl(t); el.style.width="100%";
       if(el.classList.contains("wide")){ wrap.style.gridColumn="span 2"; el.classList.remove("wide"); }
@@ -526,7 +534,11 @@ function render(){
       var x = document.createElement("button");
       x.className="del"; x.type="button"; x.textContent="×"; x.setAttribute("aria-label","Delete card: "+t);
       x.addEventListener("click", function(ev){ ev.stopPropagation();
-        if(x.dataset.sure){ store.custom.splice(i,1); save(); render(); return; }
+        if(x.dataset.sure){
+          if(current==="mine" && card.cat){ card.mine=false; }          // remove from My cards only
+          else if(current!=="all" && current!=="mine" && card.mine){ card.cat=""; } // remove from this category only
+          else { store.custom.splice(i,1); }
+          save(); render(); return; }
         x.dataset.sure="1"; x.textContent="✓"; x.style.background="#ff9cc6"; toast("Tap ✓ to delete this card");
         setTimeout(function(){ if(x.isConnected){ delete x.dataset.sure; x.textContent="×"; x.style.background=""; } }, 3000); });
       wrap.appendChild(x);
@@ -534,7 +546,7 @@ function render(){
     });
     var m = document.createElement("button");
     m.type="button"; m.className="makecard"; m.innerHTML="＋<br>Make my own card";
-    m.addEventListener("click", function(){ openModal("makeModal"); document.getElementById("fCard").value=""; setTimeout(function(){document.getElementById("fCard").focus();},50); });
+    m.addEventListener("click", function(){ openMake(); });
     grid.appendChild(m);
   }
 
@@ -591,10 +603,25 @@ document.getElementById("infoSave").addEventListener("click", function(){
   save(); closeModals(); render(); toast("Saved ♡");
 });
 
+function openMake(){
+  var sel = document.getElementById("fCat");
+  sel.innerHTML = '<option value="">Pick a category…</option>' + CATS.filter(function(c){ return c[0]!=="all" && c[0]!=="mine" && c[0]!=="hurt"; })
+    .map(function(c){ return '<option value="'+c[0]+'">'+esc(c[1])+'</option>'; }).join("");
+  sel.value = (current!=="all" && current!=="mine") ? current : "";
+  document.getElementById("fCard").value = "";
+  document.getElementById("fMine").checked = true;
+  openModal("makeModal");
+  setTimeout(function(){ document.getElementById("fCard").focus(); }, 50);
+}
 document.getElementById("makeSave").addEventListener("click", function(){
   var t = document.getElementById("fCard").value.trim();
+  var cat = document.getElementById("fCat").value;
+  var mine = document.getElementById("fMine").checked;
   if(!t){ toast("Type some words first"); return; }
-  store.custom.push(t); save(); closeModals(); render(); toast("Card added ♡");
+  if(!cat){ toast("Pick a category first"); document.getElementById("fCat").focus(); return; }
+  store.custom.push({t:t, cat:cat, mine:mine}); save(); closeModals(); render();
+  var name = CATS.filter(function(c){return c[0]===cat;})[0][1];
+  toast("Saved in " + name + (mine ? " and My cards" : "") + " ♡");
 });
 
 document.getElementById("setBtn").addEventListener("click", function(){
